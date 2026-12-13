@@ -42,37 +42,100 @@ const quotes=['世间一切皆有解答，可唯有你无解。', '服务器密�
 const $=id=>document.getElementById(id),sleep=t=>new Promise(r=>setTimeout(r,t)),rand=Math.random,svg=(el,s)=>el.insertAdjacentHTML('beforeend',s);
 const music=$('music'),sound=$('sound');
 let scene='intro',audioCtx,started=false,notified=false;
-let sourceIndex=0,wantsMusic=false,attempt=0;
-const sources=['./moon.m4a','./moon.mp3'];
+// Download a whole audio file before playback. No network requests during normal playback.
+const sources=[['./moon.m4a','audio/mp4'],['./moon.mp3','audio/mpeg']];
+let wantsMusic=false,attempt=0;let localTrack='',loading=null,sourceIndex=-1,loadFailed=false,waitingTap=false;
+const contact=$('contact');
 function soundUI(){
-const off=music.paused||!!music.error;
-sound.innerHTML=off?'♫  播放音乐':'<i></i>'.repeat(5);
-sound.title=off?'播放音乐':'暂停音乐';
-sound.setAttribute('aria-label',sound.title);sound.className=off?'off':'';
+ const pending=!!loading&&!localTrack;
+ const off=pending||!localTrack||music.paused||music.error||waitingTap;
+ const label=pending?'音乐加载中':loadFailed?'重试音乐':off?'播放音乐':'暂停音乐';
+ sound.innerHTML=off?'♫  '+label:'<i></i>'.repeat(5);
+ sound.title=label;sound.setAttribute('aria-label',label);
+ sound.className=off?'off':'';
+ if(scene==='connect')contact.textContent=pending?'网络已连接 · 音乐加载中':'网络已连接';
 }
-function playMusic(retry=true){
-wantsMusic=true;
-const id=++attempt;
-music.muted=false;
-music.play().catch(err=>{
-if(!wantsMusic||id!==attempt)return;
-if(retry&&sourceIndex===0&&err.name!=='NotAllowedError'){
-sourceIndex=1-sourceIndex;music.src=sources[sourceIndex];playMusic(false)
-}else{wantsMusic=false;soundUI()}
-})
+async function fetchTrack(index){
+ const [path,mime]=sources[index];
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),28000);
+ try{
+  const response=await fetch(path,{signal:controller.signal,priority:'high'});
+  if(response.status!==200||/text\/html/i.test(response.headers.get('content-type')||''))throw Error('Audio unavailable');
+  const blob=await response.blob();
+  if(blob.size<1024)throw Error('Empty audio');
+  return URL.createObjectURL(blob.slice(0,blob.size,mime));
+ }finally{clearTimeout(timer)}
 }
-music.onplaying=music.onpause=soundUI;
-music.onerror=()=>{
-if(sourceIndex===0){
-sourceIndex=1;music.src=sources[1];
-if(wantsMusic)playMusic(false)
-}else soundUI()
-};
-music.src=sources[0];
+function prepareMusic(order=[0,1]){
+ if(loading)return loading;
+ loadFailed=false;
+ loading=(async()=>{
+  for(const index of order){
+   try{
+    const url=await fetchTrack(index);
+    if(localTrack)URL.revokeObjectURL(localTrack);
+    sourceIndex=index;localTrack=url;music.src=url;
+    return true
+   }catch{}
+  }
+  loadFailed=true;return false;
+ })().finally(()=>{loading=null;soundUI()});
+ soundUI();return loading;
+}
+function playMusic(){
+ wantsMusic=true;waitingTap=false;
+ const id=++attempt;
+ if(!localTrack){
+  (loading||prepareMusic()).then(ok=>{
+   if(id!==attempt||!wantsMusic)return;
+   if(ok)playMusic();else{wantsMusic=false;soundUI()}
+  });return;
+ }
+ music.muted=false;
+ music.play().catch(err=>{
+  if(id!==attempt||!wantsMusic)return;
+  if(err.name==='NotSupportedError'){badTrack();return}
+  waitingTap=true;wantsMusic=false;soundUI()
+ })
+}
+function badTrack(){
+ if(!localTrack)return;
+ ++attempt;URL.revokeObjectURL(localTrack);localTrack='';
+ if(sourceIndex===0){
+  prepareMusic([1]).then(ok=>{if(ok&&wantsMusic)playMusic()});
+ }else{loadFailed=true;wantsMusic=false;soundUI()}
+}
+music.onplaying=()=>{waitingTap=false;soundUI()};
+music.onpause=soundUI;music.onerror=badTrack;
 sound.onclick=()=>{
-if(!music.paused&&!music.error){wantsMusic=false;attempt++;music.pause()}
-else{if(music.error){sourceIndex=1-sourceIndex;music.src=sources[sourceIndex]}playMusic()}
+ if(loading)return;
+ if(localTrack&&!music.paused&&!music.error){wantsMusic=false;attempt++;music.pause()}
+ else playMusic()
 };
+prepareMusic();
+
+// Keep the intertitle on one line, including when the browser enlarges Chinese text.
+const line=$('memoryLine');
+const caption=document.createElement('span');
+caption.textContent=line.textContent;
+line.replaceChildren(caption);
+Object.assign(line.style,{width:'100%',textAlign:'center',letterSpacing:'.065em',whiteSpace:'nowrap',lineHeight:'1.55',webkitTextSizeAdjust:'100%',textSizeAdjust:'100%'});
+Object.assign(caption.style,{display:'inline-block',whiteSpace:'nowrap',transformOrigin:'center',flex:'none'});
+line.style.display='flex';line.style.justifyContent='center';
+function fitIntertitle(){
+ const width=Math.min(innerWidth,document.documentElement.clientWidth||innerWidth,window.visualViewport?.width||innerWidth);
+ const limit=width*.84;
+ line.style.fontSize=Math.min(44,width*.052,innerHeight*.054)+'px';
+ caption.style.transform='none';
+ const actual=caption.getBoundingClientRect().width;
+ if(actual>limit)caption.style.transform='scale('+(limit/actual)+')';
+}
+fitIntertitle();
+addEventListener('resize',fitIntertitle);
+window.visualViewport?.addEventListener('resize',fitIntertitle);
+document.fonts?.ready.then(fitIntertitle);
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitIntertitle).observe(caption);
 function go(id){
 $(scene).classList.remove('active');scene=id;$(id).classList.add('active');
 $('sky').style.opacity=id==='intro'?0:1;
@@ -88,7 +151,7 @@ o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValu
 function firstClick(){
 if(started||!['intro','connect'].includes(scene))return;
 started=true;
-playMusic();
+if(!loadFailed)playMusic();
 try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume().then(()=>{if(scene!=='intro')ping()}).catch(()=>{})}catch{}
 }
 document.addEventListener('click',firstClick,true);
@@ -98,7 +161,9 @@ let times=[450,320,560,134,102,285,660,1150,90,85,260,100,490,305];
 for(let [i,c] of [...INTRO_TEXT].entries()){
 await sleep(times[i]);$('words').textContent+=(i===7?'\n':'')+c}
 await sleep(420);$('words').className='done';await sleep(1350);
-go('connect');await sleep(850);ping();$('start').disabled=false
+go('connect');soundUI();await sleep(850);
+if(loading)await Promise.race([loading,sleep(9000)]);
+ping();$('start').disabled=false
 }
 intro();
 const logBox=$('log');
@@ -176,7 +241,7 @@ $('enter').onclick=async()=>{
  await sleep(1580);stage.classList.add('opening');
  await sleep(1600);turnLeaves();
  await sleep(4130);stage.classList.add('faded');
- await sleep(1440);$('sheets').replaceChildren();stage.classList.add('remember');
+ await sleep(1440);$('sheets').replaceChildren();fitIntertitle();stage.classList.add('remember');
  await sleep(3620);stage.classList.remove('remember');
  await sleep(1050);story()
 };
@@ -311,5 +376,5 @@ a.cancel();fade.cancel();lid.reverse();lid.finished.then(()=>lid.cancel()).catch
 };
 $('again').onclick=()=>{
 if($('pick').disabled)return;
-started=false;notified=false;wantsMusic=false;attempt++;music.pause();music.currentTime=0;sound.hidden=true;go('intro');$('bookScene').className='';$('drift').replaceChildren();intro()
+started=false;notified=false;wantsMusic=false;attempt++;music.pause();if(localTrack)music.currentTime=0;sound.hidden=true;go('intro');$('bookScene').className='';$('drift').replaceChildren();intro()
 };
