@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#07070c"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>归昼 · 续篇</title>
+<link rel="stylesheet" href="./night.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&amp;display=swap" media="print" onload="this.media='all'" referrerpolicy="no-referrer">
+<svg width="0" height="0" style="position:absolute"><defs><filter id="noise"><feTurbulence baseFrequency=".55" numOctaves="4" stitchTiles="stitch"/></filter>
+<path id="spark" d="M0-10Q1-1 7 0Q1 1 0 10Q-1 1-7 0Q-1-1 0-10" fill="currentColor"/>
+<g id="rose" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M49 65Q22 57 25 31Q40 32 53 47Q61 55 49 65Q73 61 76 31Q65 31 49 46M30 31Q25 17 44 21Q57 12 65 26L70 32M33 33Q47 11 64 32L59 38Q54 25 41 32L49 40L54 35L49 33M50 65Q54 78 46 92M51 78Q35 62 25 68Q30 82 51 78M50 83Q65 64 77 69Q70 83 50 83"/></g>
+<path id="whale" d="M18 118C16 93 47 77 91 80C159 82 187 128 254 111Q292 100 304 68Q277 64 268 36Q292 34 310 53Q321 27 351 25Q343 57 315 68C302 135 240 163 167 164L112 162Q29 158 18 118Z"/>
+</defs></svg>
+<canvas id="sky"></canvas>
+<section id="intro" class="active">
+<h1><span id="words"></span></h1>
+</section>
+<div id="wall"><div id="verse"><b>归昼</b><span>我永恒的灵魂，注视着你的心。</span><span>纵使末日永夜，昼无归期。</span></div></div>
+
+<section id="connect"><div id="contact">网络已连接</div>
+<button disabled id="start" aria-label="查看 Eglantine 的新消息"><svg viewBox="0 0 100 100"><use href="#rose"/></svg><span><strong>Eglantine</strong><small>你有一条新消息</small></span><i></i></button>
+<small>建议佩戴耳机，并调节频率到52Hz</small></section><audio id="music" loop playsinline preload="auto"></audio><button hidden id="sound" title="播放音乐" aria-label="播放音乐">♫</button>
+
+<section id="chat"><div id="panel"><header><span>✧</span>Eglantine<span>✧</span></header><div id="log" role="log" tabindex="0"></div><button id="enter" class="action" hidden>进入故事</button></div></section>
+<section id="bookScene">
+<div id="bookStage" aria-hidden="true">
+ <div id="book">
+  <div class="foundation"></div>
+  <div class="block"></div>
+  <div id="sheets"></div>
+  <div id="binding">
+   <div class="skin"><div class="frame"><img id="leather" src="./binding.jpg" alt="" width="1564" height="720"></div><div class="spine"></div><div class="wax"><svg viewBox="0 0 100 100"><use href="#rose"/></svg></div></div>
+   <div class="lining"></div>
+  </div>
+ </div>
+</div>
+<div id="memoryLine">比起死亡，我更害怕被你遗忘</div>
+</section>
+<section id="story"><canvas id="ocean"></canvas><div id="drift"></div><div id="center"><div id="cn"></div></div></section>
+<section id="end"><svg id="jar" viewBox="0 0 696 584" role="img" aria-label="缠绕紫蔷薇的马灯里，纸星星正发着光"></svg><div id="buttons"><button class="action" id="pick">拾取星星</button><button id="again">重回开篇</button></div><div id="gift"><div id="note"><span id="quote"></span></div><svg viewBox="-21 -21 42 42" id="star"></svg></div><canvas id="dust"></canvas></section>
+<script src="./story.js"></script></html>
